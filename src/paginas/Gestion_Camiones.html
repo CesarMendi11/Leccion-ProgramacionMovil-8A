@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Camiones (Listar, Modificar, Eliminar)</title>
+    <style>
+        /* Reutilizando los estilos de listarCliente.html */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f9f9f9;
+            margin: 0;
+            padding: 0;
+        }
+
+        header {
+            background-color: #333d51;
+            color: white;
+            text-align: center;
+            padding: 1rem;
+        }
+
+        /* Contenedor principal para organizar la tabla y los botones */
+        .container {
+            width: 90%; 
+            margin: 2rem auto;
+            padding: 20px;
+            background-color: #ffffff;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+        }
+        
+        .action-bar {
+            display: flex;
+            justify-content: flex-start; 
+            gap: 10px;
+            margin-bottom: 1.5rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 1rem;
+            text-align: left;
+            border: 1px solid #ddd;
+        }
+
+        th {
+            background-color: #333d51;
+            color: white;
+            font-size: 0.9rem;
+        }
+        
+        /* Estilo específico para la columna de acciones */
+        th:last-child, td:last-child {
+            text-align: center;
+            width: 120px; 
+        }
+
+        td {
+            background-color: #f9f9f9;
+        }
+        
+        .btn-global {
+            background-color: #a2d2ff;
+            color: #333d51;
+            padding: 0.7rem 1.5rem;
+            text-decoration: none;
+            border-radius: 4px;
+            text-align: center;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+
+        .btn-global:hover {
+            background-color: #80b9e1;
+        }
+
+        .btn-action {
+            padding: 0.4rem 0.8rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 2px;
+            font-size: 0.85rem;
+            transition: opacity 0.3s;
+        }
+        
+        .btn-action:hover {
+            opacity: 0.85;
+        }
+
+        .btn-modificar {
+            background-color: #ffc300;
+            color: #333d51;
+        }
+
+        .btn-eliminar {
+            background-color: #ff5e5e;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Gestión de Camiones</h1>
+    </header>
+
+    <div class="container">
+        <div class="action-bar">
+            <a href="Camion_Insertar.html" class="btn-global">➕ Insertar Nuevo Camión</a> 
+            <a href="../../index.html" class="btn-global" style="background-color: #e0e0e0; color: #333d51;">⬅️ Volver al Menú</a>
+        </div>
+        
+        <table id="tablaCamiones">
+            <thead>
+                <tr>
+                    <th>ID Camión</th>
+                    <th>Placa</th>
+                    <th>Propietario</th>
+                    <th>Peso (Ton)</th>
+                    <th>Acciones</th> 
+                </tr>
+            </thead>
+            <tbody>
+                </tbody>
+        </table>
+    </div>
+
+    <script type="module">
+        // Importa la clase ListaCamion desde el controlador
+        import { ListaCamion } from '../controlador/ListaCamion.js'; 
+
+        // Función para manejar la acción de Modificar
+        function modificarCamion(idCamion) {
+            // Lógica para redirigir a la página de modificación.
+            window.location.href = `Camion_Modificar.html?id=${idCamion}`;
+        }
+
+        // Función para manejar la acción de Eliminar
+        function eliminarCamion(idCamion) {
+            if (confirm(`¿Estás seguro de que quieres eliminar el camión con ID ${idCamion}?`)) {
+                // Llama a la función del módulo importado
+                ListaCamion.eliminarCamion(idCamion);
+                alert(`Camión con ID ${idCamion} eliminado.`);
+                // Vuelve a listar los camiones después de la eliminación
+                mostrarCamiones(); 
+            }
+        }
+        
+        // Función para mostrar los camiones en la tabla
+        function mostrarCamiones() {
+            const camiones = ListaCamion.obtenerCamiones(); 
+            const tablaCamionesBody = document.getElementById('tablaCamiones').getElementsByTagName('tbody')[0];
+
+            // Limpiamos la tabla antes de agregar los datos
+            tablaCamionesBody.innerHTML = '';
+
+            // Recorremos los camiones y los agregamos a la tabla
+            camiones.forEach(camion => {
+                const row = tablaCamionesBody.insertRow();
+                
+                row.innerHTML = `
+                    <td>${camion.idCamion}</td>
+                    <td>${camion.placa}</td>
+                    <td>${camion.propietario}</td>
+                    <td>${camion.peso.toFixed(2)}</td>
+                    <td>
+                        <button class="btn-action btn-modificar" onclick="modificarCamion('${camion.idCamion}')">
+                            ✏️ Modificar
+                        </button>
+                        <button class="btn-action btn-eliminar" onclick="eliminarCamion('${camion.idCamion}')">
+                            🗑️ Eliminar
+                        </button>
+                    </td>
+                `;
+            });
+        }
+
+        // Hacemos las funciones globales para que los onclick puedan acceder a ellas
+        window.modificarCamion = modificarCamion;
+        window.eliminarCamion = eliminarCamion;
+
+        // Llamar a la función para mostrar los camiones cuando la página carga
+        document.addEventListener('DOMContentLoaded', mostrarCamiones);
+    </script>
+</body>
+</html>

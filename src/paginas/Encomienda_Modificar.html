@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modificar Encomienda</title>
+    <style>
+        /* Reutilizando los estilos de insertarCliente/Camion/Encomienda */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f9f9f9;
+            margin: 0;
+            padding: 0;
+        }
+
+        header {
+            background-color: #333d51;
+            color: white;
+            text-align: center;
+            padding: 1rem;
+        }
+
+        .form-container {
+            max-width: 500px;
+            margin: 3rem auto;
+            background-color: #ffffff;
+            padding: 2rem;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+        }
+
+        .form-container h2 {
+            margin-bottom: 1.5rem;
+            color: #333d51;
+        }
+
+        label {
+            font-size: 1rem;
+            color: #333d51;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        input[type="text"], input[type="number"], select {
+            width: 100%;
+            padding: 0.8rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+            box-sizing: border-box; 
+        }
+
+        input[disabled] {
+            background-color: #eee;
+        }
+
+        button {
+            background-color: #ffc300; /* Botón amarillo de modificar */
+            color: #333d51;
+            padding: 0.8rem 1.5rem;
+            font-size: 1rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        button:hover {
+            background-color: #e0b300;
+        }
+
+        .btn-back {
+            background-color: #e0e0e0;
+            color: #333d51;
+            padding: 0.5rem 1rem;
+            text-decoration: none;
+            display: block;
+            text-align: center;
+            margin-top: 1rem;
+            border-radius: 4px;
+        }
+
+        .btn-back:hover {
+            background-color: #ccc;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Modificar Encomienda</h1>
+    </header>
+
+    <div class="form-container">
+        <h2>Edite los datos de la encomienda</h2>
+        <form id="formModificarEncomienda">
+            <label for="codigo">Código:</label>
+            <input type="text" id="codigo" name="codigo" required disabled>
+
+            <label for="peso">Peso (kg):</label>
+            <input type="number" id="peso" name="peso" step="0.01" required>
+
+            <label for="direccion">Dirección de Destino:</label>
+            <input type="text" id="direccion" name="direccion" required>
+
+            <label for="costoEnvio">Costo de Envío:</label>
+            <input type="number" id="costoEnvio" name="costoEnvio" step="0.01" required>
+            
+            <label for="clienteCodigo">Cliente:</label>
+            <select id="clienteCodigo" name="clienteCodigo" required>
+                <option value="">-- Seleccione un Cliente --</option>
+            </select>
+
+            <button type="submit">Guardar Cambios</button>
+        </form>
+        <a href="Gestion_Encomiendas.html" class="btn-back">Cancelar y Volver</a>
+    </div>
+
+    <script type="module">
+        // Importaciones de módulos
+        import { Encomienda } from '../entidades/encomienda.js'; 
+        import { ListaEncomienda } from '../controlador/ListaEncomienda.js'; 
+        import { ListaCliente } from '../controlador/ListaCliente.js'; 
+
+        const clientes = ListaCliente.obtenerClientes();
+        let encomiendaActual = null; // Variable para guardar el objeto original
+
+        // Función para obtener el código de la URL
+        function getCodigoFromUrl() {
+            const params = new URLSearchParams(window.location.search);
+            return params.get('codigo');
+        }
+
+        // Función para cargar los clientes en el select
+        function cargarClientesEnSelect(clienteSeleccionadoCodigo) {
+            const select = document.getElementById('clienteCodigo');
+            select.innerHTML = '<option value="">-- Seleccione un Cliente --</option>'; // Limpiar opciones
+
+            if (clientes.length === 0) {
+                const option = document.createElement('option');
+                option.value = '';
+                option.textContent = 'No hay clientes registrados.';
+                select.appendChild(option);
+                return;
+            }
+
+            clientes.forEach(cliente => {
+                const option = document.createElement('option');
+                option.value = cliente.codigo;
+                option.textContent = `${cliente.nombres} (Cód: ${cliente.codigo})`;
+                // Pre-seleccionar el cliente actual de la encomienda
+                if (cliente.codigo === clienteSeleccionadoCodigo) {
+                    option.selected = true;
+                }
+                select.appendChild(option);
+            });
+        }
+        
+        // Función para cargar los datos de la encomienda al iniciar
+        function cargarDatosEncomienda() {
+            const codigo = getCodigoFromUrl();
+            if (!codigo) {
+                alert('Error: Código de encomienda no especificado.');
+                window.location.href = 'Gestion_Encomiendas.html';
+                return;
+            }
+
+            const encomiendas = ListaEncomienda.obtenerEncomiendas();
+            encomiendaActual = encomiendas.find(e => e.codigo === codigo);
+
+            if (!encomiendaActual) {
+                alert(`Error: No se encontró encomienda con código ${codigo}.`);
+                window.location.href = 'Gestion_Encomiendas.html';
+                return;
+            }
+            
+            // Llenar el formulario con los datos
+            document.getElementById('codigo').value = encomiendaActual.codigo;
+            document.getElementById('peso').value = encomiendaActual.peso;
+            document.getElementById('direccion').value = encomiendaActual.direccion;
+            document.getElementById('costoEnvio').value = encomiendaActual.costoEnvio;
+
+            // Cargar el select con el cliente seleccionado
+            cargarClientesEnSelect(encomiendaActual.cliente ? encomiendaActual.cliente.codigo : null);
+        }
+        
+        // Manejar el envío del formulario
+        document.getElementById('formModificarEncomienda').addEventListener('submit', function (event) {
+            event.preventDefault(); 
+
+            // 1. Obtener datos nuevos del formulario
+            const codigo = document.getElementById('codigo').value; // El código no cambia, solo se usa como ID
+            const peso = parseFloat(document.getElementById('peso').value);
+            const direccion = document.getElementById('direccion').value;
+            const costoEnvio = parseFloat(document.getElementById('costoEnvio').value);
+            const clienteCodigoSeleccionado = document.getElementById('clienteCodigo').value;
+
+            // 2. Buscar el objeto Cliente actualizado
+            const nuevoCliente = clientes.find(c => c.codigo === clienteCodigoSeleccionado);
+
+            if (!nuevoCliente) {
+                alert('Error: Debe seleccionar un cliente válido.');
+                return;
+            }
+
+            // 3. Crear el objeto Encomienda actualizado
+            const encomiendaActualizada = new Encomienda(
+                codigo, 
+                peso, 
+                direccion, 
+                costoEnvio, 
+                nuevoCliente // Objeto Cliente completo
+            );
+
+            // 4. Guardar los cambios
+            try {
+                ListaEncomienda.actualizarEncomienda(encomiendaActualizada);
+                alert('Encomienda modificada con éxito.');
+                
+                window.location.href = 'Gestion_Encomiendas.html'; 
+            } catch (error) {
+                alert('Error al modificar la encomienda: ' + error.message);
+            }
+        });
+
+        // Cargar los datos al cargar la página
+        document.addEventListener('DOMContentLoaded', cargarDatosEncomienda);
+    </script>
+
+</body>
+</html>

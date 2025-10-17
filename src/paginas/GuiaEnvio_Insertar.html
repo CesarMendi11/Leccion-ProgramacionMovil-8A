@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Insertar Guía de Envío</title>
+    <style>
+        /* Estilos CSS simplificados para la estructura anterior */
+        body { font-family: Arial, sans-serif; background-color: #f9f9f9; margin: 0; padding: 0; }
+        header { background-color: #333d51; color: white; text-align: center; padding: 1rem; }
+        .form-container { max-width: 700px; margin: 3rem auto; background-color: #ffffff; padding: 2rem; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1); border-radius: 8px; }
+        label { font-size: 1rem; color: #333d51; margin-bottom: 0.5rem; display: block; }
+        input[type="text"], select { width: 100%; padding: 0.8rem; margin-bottom: 1.5rem; border: 1px solid #ddd; border-radius: 4px; font-size: 1rem; box-sizing: border-box; }
+        .info-box { padding: 1rem; background-color: #f0f8ff; border: 1px solid #a2d2ff; border-radius: 4px; margin-bottom: 1.5rem; }
+        .encomiendas-list { max-height: 200px; overflow-y: auto; border: 1px solid #ccc; padding: 10px; margin-top: 10px; }
+        .encomiendas-list p { margin: 5px 0; font-size: 0.9em; }
+        button { background-color: #a2d2ff; color: #333d51; padding: 0.8rem 1.5rem; border: none; border-radius: 4px; cursor: pointer; width: 100%; margin-top: 1rem; }
+        .btn-back { display: block; text-align: center; margin-top: 1rem; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Generar Nueva Guía de Envío</h1>
+    </header>
+
+    <div class="form-container">
+        <h2>Asignación de Camión y Encomiendas</h2>
+        <form id="formGuiaEnvio">
+            <label for="idGuia">ID de Guía:</label>
+            <input type="text" id="idGuia" name="idGuia" required>
+
+            <label for="idCamion">Camión Disponible:</label>
+            <select id="idCamion" name="idCamion" required>
+                <option value="">-- Seleccione un Camión --</option>
+            </select>
+
+            <div id="infoCamion" class="info-box" style="display:none;">
+                <strong>Camión Seleccionado:</strong> <span id="camionPlaca"></span><br>
+                <strong>Peso Máximo (kg):</strong> <span id="camionPesoMax"></span><br>
+                <strong>Peso Asignado (kg):</strong> <span id="pesoAsignado">0.00</span>
+            </div>
+
+            <h3>📦 Encomiendas Asignadas Automáticamente:</h3>
+            <div id="encomiendasAsignadas" class="encomiendas-list">
+                <p>Seleccione un camión para agrupar las encomiendas disponibles.</p>
+            </div>
+            
+            <button type="submit" id="btnGuardar" disabled>Generar Guía y Ocupar Camión</button>
+        </form>
+        <a href="Gestion_GuiasEnvio.html" class="btn-back">Volver a la Lista de Guías</a>
+    </div>
+
+    <script type="module">
+        // 🚨 IMPORTANTE: Estas rutas deben coincidir con tu estructura de archivos.
+        import { ListaCamion } from '../controlador/ListaCamion.js'; 
+        import { ListaEncomienda } from '../controlador/ListaEncomienda.js'; 
+        import { ListaGuiaEnvio } from '../controlador/ListaGuiaEnvio.js'; 
+        import { GuiaEnvio } from '../entidades/guiaenvio.js'; 
+        
+        let camionesDisponibles = [];
+        let encomiendasSinGuia = [];
+        let encomiendasSeleccionadas = []; // Almacena el resultado de la asignación
+        let pesoTotalCargado = 0;
+
+        /**
+         * Inicializa y carga los datos de camiones y encomiendas disponibles.
+         */
+        function inicializarDatos() {
+            // 1. Obtener IDs de camiones ocupados (0.25 Ptos)
+            const idCamionesOcupados = ListaGuiaEnvio.obtenerIdCamionesOcupados();
+            
+            // 2. Filtrar: solo camiones cuyo ID no esté en la lista de ocupados
+            camionesDisponibles = ListaCamion.obtenerCamiones().filter(camion => 
+                !idCamionesOcupados.includes(camion.idCamion)
+            );
+            
+            // 3. Obtener códigos de encomiendas ya asignadas a CUALQUIER guía.
+            const codigosEncomiendasAsignadas = ListaGuiaEnvio.obtenerCodigosEncomiendasAsignadas();
+            
+            // 4. Filtrar: solo encomiendas cuyo código no esté en la lista de asignadas.
+            encomiendasSinGuia = ListaEncomienda.obtenerEncomiendas().filter(encomienda => 
+                !codigosEncomiendasAsignadas.includes(encomienda.codigo)
+            );
+            
+            cargarCamionesSelect(camionesDisponibles);
+        }
+
+        /**
+         * Llena el select de camiones solo con los disponibles.
+         */
+        function cargarCamionesSelect(camiones) {
+            const select = document.getElementById('idCamion');
+            select.innerHTML = '<option value="">-- Seleccione un Camión --</option>';
+            
+            if (camiones.length === 0) {
+                 select.innerHTML = '<option value="" disabled>No hay camiones disponibles</option>';
+            }
+
+            camiones.forEach(camion => {
+                const option = document.createElement('option');
+                option.value = camion.idCamion;
+                option.textContent = `${camion.placa} (Máx: ${camion.peso.toFixed(2)} kg)`;
+                select.appendChild(option);
+            });
+        }
+        
+        /**
+         * Implementa el algoritmo de asignación Greedy por orden de llegada (0.5 Ptos)
+         * El registro es de acuerdo al orden de llegada de las encomiendas (orden de la lista).
+         * @param {number} pesoDisponibleCamion - La capacidad máxima del camión.
+         */
+        function asignarEncomiendasPorPeso(pesoDisponibleCamion) {
+            encomiendasSeleccionadas = [];
+            pesoTotalCargado = 0;
+
+            const listaDiv = document.getElementById('encomiendasAsignadas');
+            listaDiv.innerHTML = '';
+            
+            if (encomiendasSinGuia.length === 0) {
+                 listaDiv.innerHTML = '<p style="color:red; font-weight: bold;">No hay encomiendas pendientes de asignación.</p>';
+                 document.getElementById('btnGuardar').disabled = true;
+                 return;
+            }
+
+            // Algoritmo: Itera la lista de encomiendas y las añade si no exceden el límite.
+            for (const encomienda of encomiendasSinGuia) {
+                if (pesoTotalCargado + encomienda.peso <= pesoDisponibleCamion) {
+                    encomiendasSeleccionadas.push(encomienda);
+                    pesoTotalCargado += encomienda.peso;
+                    
+                    const p = document.createElement('p');
+                    p.textContent = `✅ Cód: ${encomienda.codigo} (Peso: ${encomienda.peso.toFixed(2)} kg)`;
+                    listaDiv.appendChild(p);
+                }
+            }
+
+            if (encomiendasSeleccionadas.length === 0) {
+                 listaDiv.innerHTML = '<p style="color:orange;">Ninguna de las encomiendas pendientes cabe en este camión.</p>';
+                 document.getElementById('btnGuardar').disabled = true;
+            } else {
+                 document.getElementById('btnGuardar').disabled = false;
+            }
+            
+            // Actualizar el peso total en la UI
+            document.getElementById('pesoAsignado').textContent = pesoTotalCargado.toFixed(2);
+        }
+
+        // --- Event Listener para la selección del camión ---
+        document.getElementById('idCamion').addEventListener('change', function() {
+            const idCamionSeleccionado = this.value;
+            const infoBox = document.getElementById('infoCamion');
+            
+            if (!idCamionSeleccionado) {
+                infoBox.style.display = 'none';
+                document.getElementById('btnGuardar').disabled = true;
+                document.getElementById('encomiendasAsignadas').innerHTML = '<p>Seleccione un camión para agrupar las encomiendas disponibles.</p>';
+                document.getElementById('pesoAsignado').textContent = '0.00';
+                return;
+            }
+
+            const camion = camionesDisponibles.find(c => c.idCamion === idCamionSeleccionado);
+            
+            if (camion) {
+                // Mostrar info y ejecutar la asignación automática
+                document.getElementById('camionPlaca').textContent = camion.placa;
+                document.getElementById('camionPesoMax').textContent = camion.peso.toFixed(2);
+                infoBox.style.display = 'block';
+                asignarEncomiendasPorPeso(camion.peso);
+            }
+        });
+
+        // --- Event Listener para el envío del formulario ---
+        document.getElementById('formGuiaEnvio').addEventListener('submit', function (event) {
+            event.preventDefault(); 
+
+            if (encomiendasSeleccionadas.length === 0) {
+                alert('Debe haber encomiendas asignadas para generar la guía.');
+                return;
+            }
+
+            const idGuia = document.getElementById('idGuia').value;
+            const idCamion = document.getElementById('idCamion').value;
+            
+            const camionSeleccionado = ListaCamion.obtenerCamiones().find(c => c.idCamion === idCamion);
+
+            // Crear la instancia de GuiaEnvio. Usamos el peso total y marcamos el estado como 'ocupado'.
+            const nuevaGuia = new GuiaEnvio(
+                idGuia, 
+                camionSeleccionado, 
+                encomiendasSeleccionadas, 
+                // Usamos el peso total real de la carga (no el peso disponible del camión, que sería camion.peso)
+                pesoTotalCargado, 
+                "ocupado" // 0.25 Ptos: El camión queda en estado ocupado
+            );
+
+            try {
+                ListaGuiaEnvio.guardarGuia(nuevaGuia);
+                alert(`Guía ${idGuia} generada. Camión ${camionSeleccionado.placa} Ocupado.`);
+                
+                window.location.href = 'Gestion_GuiasEnvio.html'; 
+            } catch (error) {
+                alert(error.message);
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', inicializarDatos);
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reportes del Sistema de Envíos</title>
+    <style>
+        /* Estilos generales */
+        body { font-family: Arial, sans-serif; background-color: #f9f9f9; margin: 0; padding: 0; }
+        header { background-color: #333d51; color: white; text-align: center; padding: 1rem; }
+        .container { max-width: 900px; margin: 2rem auto; padding: 20px; background-color: #ffffff; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1); border-radius: 8px; }
+        h2 { color: #333d51; border-bottom: 2px solid #a2d2ff; padding-bottom: 5px; margin-top: 2rem; }
+        
+        /* Estilos para las tarjetas de reportes (a, b, c) */
+        .reportes-camion { display: flex; flex-wrap: wrap; gap: 20px; }
+        .reporte-card { flex: 1 1 280px; padding: 15px; border: 1px solid #ddd; border-radius: 8px; background-color: #f0f8ff; }
+        .reporte-card h3 { color: #333d51; margin-top: 0; font-size: 1.1em; }
+        .data-list { list-style: none; padding: 0; }
+        .data-list li { padding: 8px 0; border-bottom: 1px dotted #ccc; display: flex; justify-content: space-between; }
+        .data-list li strong { color: #333d51; }
+
+        /* Estilos para el reporte (d) de clientes */
+        #reporteCliente select { width: 100%; padding: 10px; border-radius: 4px; border: 1px solid #ccc; margin-bottom: 15px; }
+        #encomiendasClienteTabla { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        #encomiendasClienteTabla th, #encomiendasClienteTabla td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        #encomiendasClienteTabla th { background-color: #333d51; color: white; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>📊 Reportes del Sistema de Envíos</h1>
+    </header>
+
+    <div class="container">
+        <a href="../../index.html" class="btn-global" style="background-color: #e0e0e0; color: #333d51; padding: 0.7rem 1.5rem; text-decoration: none; border-radius: 4px; font-weight: bold;">⬅️ Volver al Menú</a>
+
+        <h2>Reportes por Camión (Peso, Porcentaje de Entrega y Recaudado)</h2>
+        <div class="reportes-camion" id="reportesCamionContainer">
+            <p>Calculando reportes...</p>
+        </div>
+        
+        <hr>
+
+        <h2>Reporte de Encomiendas por Cliente</h2>
+        <div id="reporteCliente">
+            <label for="selectCliente">Seleccione un Cliente:</label>
+            <select id="selectCliente">
+                <option value="">-- Clientes disponibles --</option>
+            </select>
+
+            <table id="encomiendasClienteTabla">
+                <thead>
+                    <tr>
+                        <th>Código Encomienda</th>
+                        <th>Peso (kg)</th>
+                        <th>Costo Envío</th>
+                        <th>Dirección</th>
+                    </tr>
+                </thead>
+                <tbody id="encomiendasClienteBody">
+                    <tr><td colspan="4">Seleccione un cliente para ver sus encomiendas.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script type="module">
+        import { ListaGuiaEnvio } from '../controlador/ListaGuiaEnvio.js';
+        import { ListaEncomienda } from '../controlador/ListaEncomienda.js';
+        import { ListaCliente } from '../controlador/ListaCliente.js';
+
+        // --- LÓGICA PRINCIPAL DE REPORTES POR CAMIÓN (a, b, c) ---
+
+        function generarReportesCamion() {
+            const guias = ListaGuiaEnvio.obtenerGuias();
+            const container = document.getElementById('reportesCamionContainer');
+            container.innerHTML = ''; // Limpiar
+
+            if (guias.length === 0) {
+                container.innerHTML = '<p>No hay guías de envío registradas para generar reportes por camión.</p>';
+                return;
+            }
+
+            // Mapeo para agrupar las guías por camión
+            const reportesPorCamion = {};
+
+            guias.forEach(guia => {
+                const idCamion = guia.camionDisponible.idCamion;
+                const placa = guia.camionDisponible.placa;
+                const capacidadMaxima = guia.camionDisponible.peso;
+                
+                // Si el camión no existe en el mapa, inicializar sus contadores
+                if (!reportesPorCamion[idCamion]) {
+                    reportesPorCamion[idCamion] = {
+                        placa: placa,
+                        capacidadMaxima: capacidadMaxima,
+                        pesoTotalCargado: 0,
+                        totalRecaudado: 0,
+                        numEncomiendas: 0,
+                        numEntregas: 0 // Asumimos que una guía 'libre' es una entrega completada
+                    };
+                }
+
+                // Acumular el peso y el costo total recaudado
+                reportesPorCamion[idCamion].pesoTotalCargado += guia.pesoDisponible; 
+                
+                // Sumar los costos de envío de todas las encomiendas de esta guía
+                const costoGuia = guia.encomiendas.reduce((sum, enc) => sum + enc.costoEnvio, 0);
+                reportesPorCamion[idCamion].totalRecaudado += costoGuia;
+                
+                // Contar las encomiendas
+                reportesPorCamion[idCamion].numEncomiendas += guia.encomiendas.length;
+                
+                // Contar entregas (Reporte "b")
+                if (guia.estado === 'libre') {
+                    // Si el estado es 'libre', asumimos que el camión ya ha completado su entrega
+                    reportesPorCamion[idCamion].numEntregas += 1; 
+                }
+                // NOTA: Para un cálculo de porcentaje más preciso (total de encomiendas entregadas vs. total asignadas), 
+                // se necesitaría un registro más detallado por encomienda. Usaremos la proporción de guías liberadas / total de guías de ese camión como aproximación.
+            });
+            
+            // Renderizar los resultados
+            for (const idCamion in reportesPorCamion) {
+                const reporte = reportesPorCamion[idCamion];
+                const totalGuiasCamion = guias.filter(g => g.camionDisponible.idCamion === idCamion).length;
+                
+                // Cálculo del porcentaje de entrega (aproximación: guías liberadas / total de guías creadas para ese camión)
+                const porcentajeEntrega = totalGuiasCamion > 0 
+                    ? ((reporte.numEntregas / totalGuiasCamion) * 100).toFixed(2)
+                    : 0;
+
+                const card = document.createElement('div');
+                card.className = 'reporte-card';
+                card.innerHTML = `
+                    <h3>Camión ${reporte.placa} (Cód: ${idCamion})</h3>
+                    <ul class="data-list">
+                        <li><span>Peso Total Transportado:</span> <strong>${reporte.pesoTotalCargado.toFixed(2)} kg</strong></li>
+                        
+                        <li><span>% Guías Entregadas:</span> <strong>${porcentajeEntrega}%</strong></li>
+                        
+                        <li><span>Total Recaudado:</span> <strong>$${reporte.totalRecaudado.toFixed(2)}</strong></li>
+                        
+                        <li><span>Total Encomiendas Asignadas:</span> <strong>${reporte.numEncomiendas}</strong></li>
+                        <li><span>Capacidad Máxima:</span> <strong>${reporte.capacidadMaxima.toFixed(2)} kg</strong></li>
+                    </ul>
+                `;
+                container.appendChild(card);
+            }
+        }
+        
+        // --- LÓGICA DE REPORTE POR CLIENTE (d) ---
+        
+        let todasEncomiendas = ListaEncomienda.obtenerEncomiendas();
+        let todosClientes = ListaCliente.obtenerClientes();
+
+        function cargarClientesEnComboBox() {
+            const select = document.getElementById('selectCliente');
+            select.innerHTML = '<option value="">-- Seleccione un Cliente --</option>';
+
+            todosClientes.forEach(cliente => {
+                const option = document.createElement('option');
+                option.value = cliente.codigo;
+                option.textContent = `${cliente.nombres} (Cód: ${cliente.codigo})`;
+                select.appendChild(option);
+            });
+        }
+
+        function mostrarEncomiendasPorCliente(clienteCodigo) {
+            const tbody = document.getElementById('encomiendasClienteBody');
+            tbody.innerHTML = ''; // Limpiar
+
+            if (!clienteCodigo) {
+                tbody.innerHTML = '<tr><td colspan="4">Seleccione un cliente para ver sus encomiendas.</td></tr>';
+                return;
+            }
+
+            // Filtrar las encomiendas que pertenecen al cliente seleccionado
+            const encomiendasDelCliente = todasEncomiendas.filter(enc => 
+                enc.cliente && enc.cliente.codigo === clienteCodigo
+            );
+
+            if (encomiendasDelCliente.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4">Este cliente no tiene encomiendas registradas.</td></tr>';
+                return;
+            }
+
+            encomiendasDelCliente.forEach(enc => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${enc.codigo}</td>
+                    <td>${enc.peso.toFixed(2)} kg</td>
+                    <td>$${enc.costoEnvio.toFixed(2)}</td>
+                    <td>${enc.direccion}</td>
+                `;
+            });
+        }
+        
+        // Evento para el ComboBox (d)
+        document.getElementById('selectCliente').addEventListener('change', function() {
+            mostrarEncomiendasPorCliente(this.value);
+        });
+
+        // --- INICIALIZACIÓN ---
+        document.addEventListener('DOMContentLoaded', () => {
+            generarReportesCamion(); // a, b, c
+            cargarClientesEnComboBox(); // d
+        });
+    </script>
+
+</body>
+</html>

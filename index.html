@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Administrar Sistema de Gestión</title>
+  <style>
+    /* Estilos generales del cuerpo */
+    body {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      margin: 0;
+      color: #333d51;
+      line-height: 1.6;
+      display: flex;
+      min-height: 100vh;
+      background-image: url('C:/Users/HP Victus 910/Documents/programacion movil/Concensionario_Automoviles/concesionario_auto/src/img/images.jpeg');
+      background-size: cover;
+      background-attachment: fixed;
+      background-position: center center;
+    }
+
+    :root {
+      --primary-color: #ffffff;
+      --secondary-color: #333d51;
+      --accent-color: #a2d2ff;
+      --light-accent: #bde0fe;
+      --sidebar-width: 250px;
+    }
+
+    main {
+      padding: 5rem 4rem;
+      text-align: center;
+      flex-grow: 1;
+      background-color: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(5px);
+    }
+
+    header {
+      background-color: rgba(255, 255, 255, 0.95);
+      color: var(--secondary-color);
+      width: var(--sidebar-width);
+      flex-shrink: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+      border-right: 4px solid var(--accent-color);
+    }
+
+    header h1 {
+      padding: 2rem 1rem;
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      color: var(--secondary-color);
+      text-align: center;
+      border-bottom: 1px solid #e0e0e0;
+    }
+
+    nav {
+      padding: 1.5rem 0;
+      flex-grow: 1;
+    }
+
+    nav ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .dropdown {
+      position: relative;
+      width: 100%;
+    }
+
+    /* APLICADO A LOS NUEVOS ENLACES DE GESTIÓN CONSOLIDADA */
+    .dropdown-link {
+      background-color: transparent;
+      color: var(--secondary-color);
+      width: 100%;
+      text-align: left;
+      padding: 0.9rem 1.5rem;
+      border: none;
+      border-left: 5px solid transparent;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: 500;
+      transition: color 0.3s, background-color 0.3s, border-left 0.3s;
+      text-decoration: none;
+      /* Asegura que no tenga subrayado */
+      display: block;
+      box-sizing: border-box;
+    }
+
+    /* ESTILOS PARA LOS BOTONES DESPLEGABLES DE SÓLO "INSERTAR" */
+    .dropdown-button {
+      background-color: transparent;
+      color: var(--secondary-color);
+      width: 100%;
+      text-align: left;
+      padding: 0.9rem 1.5rem;
+      border: none;
+      border-left: 5px solid transparent;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: 500;
+      transition: color 0.3s, background-color 0.3s, border-left 0.3s;
+    }
+
+    .dropdown-link:hover,
+    .dropdown-button:hover {
+      color: var(--secondary-color);
+      background-color: var(--light-accent);
+      border-left: 5px solid var(--accent-color);
+    }
+
+    .dropdown-content {
+      display: none;
+      position: relative;
+      background-color: #e0f2ff;
+      min-width: 100%;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.02);
+      z-index: 5;
+      border-top: 1px solid var(--light-accent);
+    }
+
+    .dropdown-content a {
+      color: var(--secondary-color);
+      padding: 8px 1.5rem 8px 2.5rem;
+      text-decoration: none;
+      display: block;
+      font-size: 0.9rem;
+      transition: background-color 0.3s, color 0.3s;
+      border-left: 3px solid transparent;
+    }
+
+    .dropdown-content a:hover {
+      background-color: var(--accent-color);
+      color: var(--secondary-color);
+      border-left: 3px solid var(--secondary-color);
+    }
+
+    /* Mantener el comportamiento de hover para el desplegable (aunque solo contenga Insertar) */
+    .dropdown:hover .dropdown-content {
+      display: block;
+    }
+
+    /* OCULTA EL CONTENIDO DESPLEGABLE CUANDO SE USA EL ENLACE EN SU LUGAR */
+    .dropdown.simple-link:hover .dropdown-content {
+      display: none;
+    }
+
+    main h2 {
+      font-size: 3rem;
+      color: var(--secondary-color);
+      margin-bottom: 0.5rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    main p {
+      font-size: 1.2rem;
+      color: #667085;
+      font-weight: 300;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>Administrar Sistema de Gestión</h1>
+    <nav>
+      <ul>
+        <li class="dropdown">
+          <a href="./src/paginas/Gestion_Clientes.html" class="dropdown-link">Gestionar Clientes</a>
+          <div class="dropdown-content">
+            <a href="./src/paginas/listarCliente.html">Insertar</a>
+          </div>
+        </li>
+
+        <li class="dropdown">
+          <a href="./src/paginas/Gestion_Camiones.html" class="dropdown-link">Gestionar Camiones</a>
+          <div class="dropdown-content">
+            <a href="./src/paginas/Gestion_Camiones.html">Insertar</a>
+          </div>
+        </li>
+
+        <li class="dropdown">
+          <a href="./src/paginas/Gestion_Encomiendas.html" class="dropdown-link">Gestionar Encomiendas</a>
+          <div class="dropdown-content">
+            <a href="./src/paginas/Gestion_Encomiendas.html">Insertar</a>
+          </div>
+        </li>
+
+        <li class="dropdown">
+          <a href="./src/paginas/Gestion_GuiasEnvio.html" class="dropdown-link">Gestionar Guías de Envío</a>
+          <div class="dropdown-content">
+            <a href="./src/paginas/Gestion_GuiasEnvio.html">Insertar</a>
+          </div>
+        </li>
+      </ul>
+    </nav>
+  </header>
+  <main>
+    <h2>Administración del sistema de gestión de Encomiendas</h2>
+    <p>Selecciona una opción en el menú lateral para acceder a la gestión o inserción de datos.</p>
+    <p>Cesar Mendieta</p>
+
+  </main>
+</body>
+
+</html>

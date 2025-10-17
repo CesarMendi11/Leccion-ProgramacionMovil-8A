@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Insertar Encomienda</title>
+    <style>
+        /* Reutilizando los estilos de insertarCliente.html */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f9f9f9;
+            margin: 0;
+            padding: 0;
+        }
+
+        header {
+            background-color: #333d51;
+            color: white;
+            text-align: center;
+            padding: 1rem;
+        }
+
+        .form-container {
+            max-width: 500px;
+            margin: 3rem auto;
+            background-color: #ffffff;
+            padding: 2rem;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+        }
+
+        .form-container h2 {
+            margin-bottom: 1.5rem;
+            color: #333d51;
+        }
+
+        label {
+            font-size: 1rem;
+            color: #333d51;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        input[type="text"], input[type="number"], select {
+            width: 100%;
+            padding: 0.8rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+            box-sizing: border-box; /* Asegura que el padding no aumente el ancho */
+        }
+
+        button {
+            background-color: #a2d2ff;
+            color: #333d51;
+            padding: 0.8rem 1.5rem;
+            font-size: 1rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        button:hover {
+            background-color: #80b9e1;
+        }
+
+        .btn-back {
+            background-color: #e0e0e0;
+            color: #333d51;
+            padding: 0.5rem 1rem;
+            text-decoration: none;
+            display: block;
+            text-align: center;
+            margin-top: 1rem;
+            border-radius: 4px;
+        }
+
+        .btn-back:hover {
+            background-color: #ccc;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Insertar Nueva Encomienda</h1>
+    </header>
+
+    <div class="form-container">
+        <h2>Ingrese los datos de la encomienda</h2>
+        <form id="formEncomienda">
+            <label for="codigo">Código:</label>
+            <input type="text" id="codigo" name="codigo" required>
+
+            <label for="peso">Peso (kg):</label>
+            <input type="number" id="peso" name="peso" step="0.01" required>
+
+            <label for="direccion">Dirección de Destino:</label>
+            <input type="text" id="direccion" name="direccion" required>
+
+            <label for="costoEnvio">Costo de Envío:</label>
+            <input type="number" id="costoEnvio" name="costoEnvio" step="0.01" required>
+            
+            <label for="clienteCodigo">Cliente:</label>
+            <select id="clienteCodigo" name="clienteCodigo" required>
+                <option value="">-- Seleccione un Cliente --</option>
+            </select>
+
+            <button type="submit">Guardar Encomienda</button>
+        </form>
+        <a href="Gestion_Encomiendas.html" class="btn-back">Volver a la Lista de Encomiendas</a>
+    </div>
+
+    <script type="module">
+        // Importaciones necesarias: Encomienda, ListaEncomienda y ListaCliente/Cliente para la dependencia
+        import { Encomienda } from '../entidades/encomienda.js'; 
+        import { ListaEncomienda } from '../controlador/ListaEncomienda.js'; 
+        import { ListaCliente } from '../controlador/ListaCliente.js'; 
+
+        const clientes = ListaCliente.obtenerClientes();
+
+        // 1. Llenar el select de clientes
+        function cargarClientesEnSelect() {
+            const select = document.getElementById('clienteCodigo');
+            
+            if (clientes.length === 0) {
+                const option = document.createElement('option');
+                option.value = '';
+                option.textContent = 'No hay clientes registrados.';
+                select.appendChild(option);
+                return;
+            }
+
+            clientes.forEach(cliente => {
+                const option = document.createElement('option');
+                option.value = cliente.codigo;
+                option.textContent = `${cliente.nombres} (Cód: ${cliente.codigo})`;
+                select.appendChild(option);
+            });
+        }
+        
+        cargarClientesEnSelect();
+
+        // 2. Manejar el envío del formulario
+        document.getElementById('formEncomienda').addEventListener('submit', function (event) {
+            event.preventDefault(); 
+
+            // Obtener los valores del formulario
+            const codigo = document.getElementById('codigo').value;
+            const peso = parseFloat(document.getElementById('peso').value);
+            const direccion = document.getElementById('direccion').value;
+            const costoEnvio = parseFloat(document.getElementById('costoEnvio').value);
+            const clienteCodigoSeleccionado = document.getElementById('clienteCodigo').value;
+
+            // Buscar el objeto Cliente completo (necesario para el constructor de Encomienda)
+            const clienteSeleccionado = clientes.find(c => c.codigo === clienteCodigoSeleccionado);
+
+            if (!clienteSeleccionado) {
+                alert('Error: Debe seleccionar un cliente válido.');
+                return;
+            }
+
+            // Crear una instancia de la Encomienda
+            const encomienda = new Encomienda(codigo, peso, direccion, costoEnvio, clienteSeleccionado);
+
+            // Guardar la encomienda
+            try {
+                ListaEncomienda.guardarEncomienda(encomienda);
+                alert('Encomienda guardada con éxito.');
+                
+                document.getElementById('formEncomienda').reset();
+                window.location.href = 'Gestion_Encomiendas.html'; 
+            } catch (error) {
+                alert(error.message);
+            }
+        });
+    </script>
+
+</body>
+</html>

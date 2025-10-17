@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Encomiendas (Listar, Modificar, Eliminar)</title>
+    <style>
+        /* Reutilizando estilos base */
+        body { font-family: Arial, sans-serif; background-color: #f9f9f9; margin: 0; padding: 0; }
+        header { background-color: #333d51; color: white; text-align: center; padding: 1rem; }
+        .container { width: 90%; margin: 2rem auto; padding: 20px; background-color: #ffffff; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1); border-radius: 8px; }
+        .action-bar { display: flex; justify-content: flex-start; gap: 10px; margin-bottom: 1.5rem; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 1rem; text-align: left; border: 1px solid #ddd; }
+        th { background-color: #333d51; color: white; font-size: 0.9rem; }
+        th:last-child, td:last-child { text-align: center; width: 120px; }
+        td { background-color: #f9f9f9; }
+        .btn-global { background-color: #a2d2ff; color: #333d51; padding: 0.7rem 1.5rem; text-decoration: none; border-radius: 4px; font-weight: bold; }
+        .btn-action { padding: 0.4rem 0.8rem; border: none; border-radius: 4px; cursor: pointer; margin: 2px; font-size: 0.85rem; }
+        .btn-modificar { background-color: #ffc300; color: #333d51; }
+        .btn-eliminar { background-color: #ff5e5e; color: white; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Gestión de Encomiendas</h1>
+    </header>
+
+    <div class="container">
+        <div class="action-bar">
+            <a href="Encomienda_Insertar.html" class="btn-global">➕ Insertar Nueva Encomienda</a> 
+            <a href="../../index.html" class="btn-global" style="background-color: #e0e0e0; color: #333d51;">⬅️ Volver al Menú</a>
+        </div>
+        
+        <table id="tablaEncomiendas">
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Peso (kg)</th>
+                    <th>Dirección Destino</th>
+                    <th>Costo Envío</th>
+                    <th>Cliente (Cód / Nombre)</th>
+                    <th>Acciones</th> 
+                </tr>
+            </thead>
+            <tbody>
+                </tbody>
+        </table>
+    </div>
+
+    <script type="module">
+        // Importación del controlador para acceder a los datos
+        import { ListaEncomienda } from '../controlador/ListaEncomienda.js'; 
+
+        /**
+         * Redirige a la página de modificación, pasando el código de la encomienda como parámetro URL.
+         * @param {string} codigo - El código de la encomienda a modificar.
+         */
+        function modificarEncomienda(codigo) {
+            window.location.href = `Encomienda_Modificar.html?codigo=${codigo}`;
+        }
+
+        /**
+         * Elimina una encomienda de localStorage y actualiza la tabla.
+         * @param {string} codigo - El código de la encomienda a eliminar.
+         */
+        function eliminarEncomienda(codigo) {
+            if (confirm(`¿Estás seguro de que quieres eliminar la encomienda con código ${codigo}?`)) {
+                // Llama al método estático del controlador
+                ListaEncomienda.eliminarEncomienda(codigo);
+                alert(`Encomienda con código ${codigo} eliminada.`);
+                mostrarEncomiendas(); // Recargar la lista después de la eliminación
+            }
+        }
+        
+        /**
+         * Obtiene las encomiendas y las renderiza en la tabla HTML.
+         */
+        function mostrarEncomiendas() {
+            const encomiendas = ListaEncomienda.obtenerEncomiendas(); 
+            const tablaEncomiendasBody = document.getElementById('tablaEncomiendas').getElementsByTagName('tbody')[0];
+
+            tablaEncomiendasBody.innerHTML = ''; // Limpiar la tabla
+
+            encomiendas.forEach(encomienda => {
+                const row = tablaEncomiendasBody.insertRow();
+                
+                // Extrae la información del cliente para mostrar
+                const clienteInfo = encomienda.cliente 
+                    ? `${encomienda.cliente.codigo} / ${encomienda.cliente.nombres}` 
+                    : 'N/A';
+                
+                row.innerHTML = `
+                    <td>${encomienda.codigo}</td>
+                    <td>${encomienda.peso.toFixed(2)}</td>
+                    <td>${encomienda.direccion}</td>
+                    <td>$${encomienda.costoEnvio.toFixed(2)}</td>
+                    <td>${clienteInfo}</td>
+                    <td>
+                        <button class="btn-action btn-modificar" onclick="modificarEncomienda('${encomienda.codigo}')">
+                            ✏️ Modificar
+                        </button>
+                        <button class="btn-action btn-eliminar" onclick="eliminarEncomienda('${encomienda.codigo}')">
+                            🗑️ Eliminar
+                        </button>
+                    </td>
+                `;
+            });
+        }
+
+        // Hace las funciones globales para que el atributo 'onclick' del HTML pueda acceder a ellas
+        window.modificarEncomienda = modificarEncomienda;
+        window.eliminarEncomienda = eliminarEncomienda;
+
+        // Carga los datos de la tabla cuando la página ha terminado de cargar
+        document.addEventListener('DOMContentLoaded', mostrarEncomiendas);
+    </script>
+</body>
+</html>

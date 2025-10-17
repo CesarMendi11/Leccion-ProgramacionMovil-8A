@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Guías de Envío</title>
+    <style>
+        /* Estilos CSS simplificados para la tabla */
+        body { font-family: Arial, sans-serif; background-color: #f9f9f9; margin: 0; padding: 0; }
+        header { background-color: #333d51; color: white; text-align: center; padding: 1rem; }
+        .container { width: 95%; margin: 2rem auto; padding: 20px; background-color: #ffffff; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1); border-radius: 8px; }
+        .action-bar { display: flex; justify-content: flex-start; gap: 10px; margin-bottom: 1.5rem; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 0.8rem; text-align: left; border: 1px solid #ddd; font-size: 0.9em; }
+        th { background-color: #333d51; color: white; }
+        td { background-color: #f9f9f9; }
+        .btn-global { background-color: #a2d2ff; color: #333d51; padding: 0.7rem 1.5rem; text-decoration: none; border-radius: 4px; font-weight: bold; }
+        .btn-reporte { background-color: #ffc300; color: #333d51; } /* Nuevo estilo para Reporte */
+        .btn-liberar { background-color: #4CAF50; color: white; padding: 0.5rem 1rem; border: none; border-radius: 4px; cursor: pointer; }
+        .estado-ocupado { color: #D32F2F; font-weight: bold; }
+        .estado-libre { color: #388E3C; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Gestión de Guías de Envío</h1>
+    </header>
+
+    <div class="container">
+        <div class="action-bar">
+            <a href="GuiaEnvio_Insertar.html" class="btn-global">➕ Crear Nueva Guía</a> 
+            
+            <a href="Reportes.html" class="btn-global btn-reporte">📊 Ver Reportes</a> 
+            
+            <a href="../../index.html" class="btn-global" style="background-color: #e0e0e0; color: #333d51;">⬅️ Volver al Menú</a>
+        </div>
+        
+        <table id="tablaGuiasEnvio">
+            <thead>
+                <tr>
+                    <th>ID Guía</th>
+                    <th>Cód. Camión</th>
+                    <th>Peso Asignado (kg)</th>
+                    <th>Total Encomiendas</th>
+                    <th>Estado</th>
+                    <th>Acciones</th> 
+                </tr>
+            </thead>
+            <tbody>
+            </tbody>
+        </table>
+    </div>
+
+    <script type="module">
+        import { ListaGuiaEnvio } from '../controlador/ListaGuiaEnvio.js'; 
+        import { GuiaEnvio } from '../entidades/guiaenvio.js'; 
+
+        /**
+         * Libera un camión asociado a una guía de envío.
+         * @param {string} idGuia - ID de la guía a liberar.
+         */
+        function liberarCamion(idGuia) {
+            const guias = ListaGuiaEnvio.obtenerGuias();
+            const guiaExistente = guias.find(g => g.idGuia === idGuia);
+
+            if (guiaExistente && guiaExistente.estado === 'ocupado') {
+                if (confirm(`¿Confirma que el camión ${guiaExistente.camionDisponible.placa} ha completado su viaje y debe ser liberado?`)) {
+                    
+                    // Clonar la guía y cambiar solo el estado
+                    const guiaActualizada = new GuiaEnvio(
+                        guiaExistente.idGuia,
+                        guiaExistente.camionDisponible,
+                        guiaExistente.encomiendas,
+                        guiaExistente.pesoDisponible,
+                        "libre" // Estado cambiado
+                    );
+                    
+                    ListaGuiaEnvio.actualizarGuia(guiaActualizada);
+                    alert(`Guía ${idGuia} liberada. Camión ${guiaExistente.camionDisponible.placa} ya está Disponible.`);
+                    mostrarGuias(); // Recargar la tabla
+                }
+            } else {
+                alert('Esta guía no está en estado "ocupado" o no existe.');
+            }
+        }
+        
+        /**
+         * Muestra todas las guías de envío en la tabla.
+         */
+        function mostrarGuias() {
+            const guias = ListaGuiaEnvio.obtenerGuias(); 
+            const tablaBody = document.getElementById('tablaGuiasEnvio').getElementsByTagName('tbody')[0];
+            tablaBody.innerHTML = '';
+
+            guias.forEach(guia => {
+                const row = tablaBody.insertRow();
+                
+                const estadoClass = guia.estado === 'ocupado' ? 'estado-ocupado' : 'estado-libre';
+                const estadoTexto = guia.estado.toUpperCase();
+                
+                const botonAccion = guia.estado === 'ocupado' 
+                    ? `<button class="btn-liberar" onclick="liberarCamion('${guia.idGuia}')">✅ Liberar Camión</button>`
+                    : `Camión Libre`;
+
+                row.innerHTML = `
+                    <td>${guia.idGuia}</td>
+                    <td>${guia.camionDisponible.idCamion} (${guia.camionDisponible.placa})</td>
+                    <td>${guia.pesoDisponible.toFixed(2)} kg</td>
+                    <td>${guia.encomiendas.length}</td>
+                    <td><span class="${estadoClass}">${estadoTexto}</span></td>
+                    <td>${botonAccion}</td>
+                `;
+            });
+        }
+
+        // Hacer la función global
+        window.liberarCamion = liberarCamion;
+
+        // Cargar los datos al iniciar
+        document.addEventListener('DOMContentLoaded', mostrarGuias);
+    </script>
+</body>
+</html>

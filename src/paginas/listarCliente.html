@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Clientes (Listar, Modificar, Eliminar)</title>
+    <style>
+        /* ... Estilos CSS ... */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f9f9f9;
+            margin: 0;
+            padding: 0;
+        }
+
+        header {
+            background-color: #333d51;
+            color: white;
+            text-align: center;
+            padding: 1rem;
+        }
+
+        /* Contenedor principal para organizar la tabla y los botones */
+        .container {
+            width: 90%; 
+            margin: 2rem auto;
+            padding: 20px;
+            background-color: #ffffff;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+        }
+        
+        /* Estilos para el área de botones de acción global */
+        .action-bar {
+            display: flex;
+            justify-content: flex-start; 
+            gap: 10px;
+            margin-bottom: 1.5rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 1rem;
+            text-align: left;
+            border: 1px solid #ddd;
+        }
+
+        th {
+            background-color: #333d51;
+            color: white;
+            font-size: 0.9rem;
+        }
+        
+        /* Estilo específico para la columna de acciones */
+        th:last-child, td:last-child {
+            text-align: center;
+            width: 120px; 
+        }
+
+        td {
+            background-color: #f9f9f9;
+        }
+        
+        /* Estilos para los botones de la tabla y el botón Insertar */
+        .btn-global {
+            background-color: #a2d2ff;
+            color: #333d51;
+            padding: 0.7rem 1.5rem;
+            text-decoration: none;
+            border-radius: 4px;
+            text-align: center;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+
+        .btn-global:hover {
+            background-color: #80b9e1;
+        }
+
+        /* Estilos para los botones de acción dentro de la tabla */
+        .btn-action {
+            padding: 0.4rem 0.8rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 2px;
+            font-size: 0.85rem;
+            transition: opacity 0.3s;
+        }
+        
+        .btn-action:hover {
+            opacity: 0.85;
+        }
+
+        .btn-modificar {
+            background-color: #ffc300;
+            color: #333d51;
+        }
+
+        .btn-eliminar {
+            background-color: #ff5e5e;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Gestión de Clientes</h1>
+    </header>
+
+    <div class="container">
+        <div class="action-bar">
+            <a href="insertarCliente.html" class="btn-global">➕ Insertar Nuevo Cliente</a> 
+            <a href="../../index.html" class="btn-global" style="background-color: #e0e0e0; color: #333d51;">⬅️ Volver al Menú</a>
+        </div>
+        
+        <table id="tablaClientes">
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Cédula</th>
+                    <th>Nombres</th>
+                    <th>Fecha de Nacimiento</th>
+                    <th>Dirección</th>
+                    <th>Acciones</th> </tr>
+            </thead>
+            <tbody>
+                </tbody>
+        </table>
+    </div>
+
+    <script type="module">
+        // Importa la clase ListaCliente desde el controlador
+        import { ListaCliente } from '../controlador/ListaCliente.js'; 
+
+        // Función para manejar la acción de Modificar
+        function modificarCliente(codigo) {
+            window.location.href = `modificarCliente.html?codigo=${codigo}`;
+        }
+
+        // Función para manejar la acción de Eliminar
+        function eliminarCliente(codigo) {
+            if (confirm(`¿Estás seguro de que quieres eliminar al cliente con código ${codigo}?`)) {
+                // Llama a la función del módulo importado
+                ListaCliente.eliminarCliente(codigo);
+                alert(`Cliente con código ${codigo} eliminado.`);
+                // Vuelve a listar los clientes después de la eliminación
+                mostrarClientes(); 
+            }
+        }
+        
+        // Función para mostrar los clientes en la tabla (actualizada con botones)
+        function mostrarClientes() {
+            // ListaCliente ahora está disponible gracias a la importación del módulo
+            const clientes = ListaCliente.obtenerClientes(); 
+            const tablaClientesBody = document.getElementById('tablaClientes').getElementsByTagName('tbody')[0];
+
+            // Limpiamos la tabla antes de agregar los datos
+            tablaClientesBody.innerHTML = '';
+
+            // Recorremos los clientes y los agregamos a la tabla
+            clientes.forEach(cliente => {
+                const row = tablaClientesBody.insertRow();
+                
+                // Formateamos la fecha si es un objeto Date
+                const fechaNacimiento = cliente.fechaNacimiento instanceof Date 
+                    ? cliente.fechaNacimiento.toLocaleDateString()
+                    : cliente.fechaNacimiento;
+                
+                row.innerHTML = `
+                    <td>${cliente.codigo}</td>
+                    <td>${cliente.cedula}</td>
+                    <td>${cliente.nombres}</td>
+                    <td>${fechaNacimiento}</td>
+                    <td>${cliente.direccion}</td>
+                    <td>
+                        <button class="btn-action btn-modificar" onclick="modificarCliente('${cliente.codigo}')">
+                            ✏️ Modificar
+                        </button>
+                        <button class="btn-action btn-eliminar" onclick="eliminarCliente('${cliente.codigo}')">
+                            🗑️ Eliminar
+                        </button>
+                    </td>
+                `;
+            });
+        }
+
+        // Hacemos las funciones globales para que los onclick puedan acceder a ellas
+        window.modificarCliente = modificarCliente;
+        window.eliminarCliente = eliminarCliente;
+
+        // Llamar a la función para mostrar los clientes cuando la página carga
+        document.addEventListener('DOMContentLoaded', mostrarClientes);
+    </script>
+</body>
+</html>
